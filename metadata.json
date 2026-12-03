@@ -1,0 +1,6 @@
+{
+  "name": "Monojog - মনোযোগ",
+  "description": "Monojog (মনোযোগ) is a premium personal productivity app featuring tasks, Pomodoro focus timer, and habit tracking with Bengali and English support.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
