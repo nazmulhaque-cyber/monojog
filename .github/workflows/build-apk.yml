@@ -71,6 +71,22 @@ jobs:
       - name: Build debug APK
         run: cd android && ./gradlew assembleDebug
 
+      - name: Create debug keystore (release signing, testing only)
+        # assembleDebug does not reliably leave ~/.android/debug.keystore
+        # behind on this runner (validateSigningRelease fails: keystore
+        # not found, 2026-12-03), so create it explicitly with keytool
+        # from the JDK before the release build signs with it.
+        run: |
+          KEYSTORE="$HOME/.android/debug.keystore"
+          if [ ! -f "$KEYSTORE" ]; then
+            mkdir -p "$HOME/.android"
+            keytool -genkeypair -v \
+              -keystore "$KEYSTORE" \
+              -storepass android -alias androiddebugkey -keypass android \
+              -keyalg RSA -keysize 2048 -validity 10000 \
+              -dname "CN=Android Debug, O=Android, C=US"
+          fi
+
       - name: Build release APK (signed with the debug keystore — testing only)
         # assembleDebug above creates ~/.android/debug.keystore, which this
         # step reuses so the release APK is signed and installable. See the
