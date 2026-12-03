@@ -38,15 +38,23 @@ jobs:
           distribution: temurin
           java-version: 17
 
-      - name: Install Android platform 35 and build tools
-        # The ubuntu runner already ships the Android SDK (ANDROID_HOME is
-        # set and cmdline-tools' sdkmanager is on PATH), so no setup action
-        # is needed. android-actions/setup-android@v3 must NOT be used: it
-        # runs `sdkmanager tools`, and the obsolete `tools` package no
-        # longer exists, so the action fails (both runs, 2026-12-03).
+      - name: Set up Android SDK
+        # The ubuntu runner already ships the SDK at /usr/local/lib/android/sdk
+        # (ANDROID_HOME), but sdkmanager is NOT on PATH, and
+        # android-actions/setup-android@v3 must NOT be used: it runs
+        # `sdkmanager tools`, and the obsolete `tools` package no longer
+        # exists, so the action fails (both runs, 2026-12-03). So: locate
+        # sdkmanager under cmdline-tools, accept licences, install the
+        # platform and build-tools, and export ANDROID_HOME for Gradle.
         run: |
-          yes | sdkmanager --licenses >/dev/null
-          sdkmanager "platforms;android-35" "build-tools;35.0.0"
+          SDK_DIR="${ANDROID_HOME:-/usr/local/lib/android/sdk}"
+          echo "ANDROID_HOME=$SDK_DIR" >> "$GITHUB_ENV"
+          echo "ANDROID_SDK_ROOT=$SDK_DIR" >> "$GITHUB_ENV"
+          SDKMANAGER=$(ls "$SDK_DIR"/cmdline-tools/*/bin/sdkmanager 2>/dev/null | head -n 1)
+          test -n "$SDKMANAGER" || { echo "sdkmanager not found under $SDK_DIR" >&2; exit 1; }
+          echo "sdkmanager: $SDKMANAGER"
+          yes | "$SDKMANAGER" --licenses >/dev/null
+          yes | "$SDKMANAGER" "platforms;android-35" "build-tools;35.0.0"
 
       - name: Install dependencies
         run: npm ci
