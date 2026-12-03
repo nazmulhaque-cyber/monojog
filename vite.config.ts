@@ -6,6 +6,9 @@ import {defineConfig} from 'vite';
 
 export default defineConfig(() => {
   return {
+    // Relative asset paths so the app works when hosted under a sub-path
+    // (e.g. aeun.vercel.app/apps/monojog/) as well as at the domain root.
+    base: './',
     plugins: [
       react(),
       tailwindcss(),

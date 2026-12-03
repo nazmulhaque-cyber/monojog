@@ -8,25 +8,25 @@ const CACHE_VERSION = 'v1';
 const CACHE_NAME = `monojog-${CACHE_VERSION}`;
 
 const APP_SHELL = [
-  '/',
-  '/index.html',
-  '/manifest.webmanifest',
-  '/icons/icon-192.png',
-  '/icons/icon-512.png',
-  '/icons/icon-maskable-512.png',
-  '/fonts/hind-siliguri-bengali-400.woff2',
-  '/fonts/hind-siliguri-bengali-500.woff2',
-  '/fonts/hind-siliguri-bengali-600.woff2',
-  '/fonts/hind-siliguri-bengali-700.woff2',
-  '/fonts/hind-siliguri-latin-400.woff2',
-  '/fonts/hind-siliguri-latin-500.woff2',
-  '/fonts/hind-siliguri-latin-600.woff2',
-  '/fonts/hind-siliguri-latin-700.woff2',
-  '/fonts/plus-jakarta-sans-latin-400.woff2',
-  '/fonts/plus-jakarta-sans-latin-500.woff2',
-  '/fonts/plus-jakarta-sans-latin-600.woff2',
-  '/fonts/plus-jakarta-sans-latin-700.woff2',
-  '/fonts/plus-jakarta-sans-latin-800.woff2',
+  './',
+  './index.html',
+  './manifest.webmanifest',
+  './icons/icon-192.png',
+  './icons/icon-512.png',
+  './icons/icon-maskable-512.png',
+  './fonts/hind-siliguri-bengali-400.woff2',
+  './fonts/hind-siliguri-bengali-500.woff2',
+  './fonts/hind-siliguri-bengali-600.woff2',
+  './fonts/hind-siliguri-bengali-700.woff2',
+  './fonts/hind-siliguri-latin-400.woff2',
+  './fonts/hind-siliguri-latin-500.woff2',
+  './fonts/hind-siliguri-latin-600.woff2',
+  './fonts/hind-siliguri-latin-700.woff2',
+  './fonts/plus-jakarta-sans-latin-400.woff2',
+  './fonts/plus-jakarta-sans-latin-500.woff2',
+  './fonts/plus-jakarta-sans-latin-600.woff2',
+  './fonts/plus-jakarta-sans-latin-700.woff2',
+  './fonts/plus-jakarta-sans-latin-800.woff2',
 ];
 
 self.addEventListener('install', (event) => {
@@ -73,7 +73,7 @@ self.addEventListener('fetch', (event) => {
         .catch(() => {
           // Offline: serve the cached app shell for page navigations.
           if (request.mode === 'navigate') {
-            return caches.match('/index.html');
+            return caches.match('./index.html');
           }
           return new Response('Offline', { status: 503, statusText: 'Offline' });
         });
