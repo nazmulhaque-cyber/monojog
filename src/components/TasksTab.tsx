@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { Task, Language, Priority, TaskCategory } from '../types';
 import { t } from '../i18n';
+import { getTaskTitle, getTaskDescription, isSampleTask } from '../store';
 import { Plus, Search, Trash2, Edit3, CheckCircle2, Circle, Calendar, Clock, Filter, X } from 'lucide-react';
 import { soundManager } from '../utils/audio';
 
@@ -45,8 +46,8 @@ export const TasksTab: React.FC<TasksTabProps> = ({
 
   const openEditModal = (task: Task) => {
     setEditingTask(task);
-    setTitle(task.title);
-    setDescription(task.description || '');
+    setTitle(getTaskTitle(task, language));
+    setDescription(getTaskDescription(task, language) || '');
     setPriority(task.priority);
     setCategory(task.category);
     setEstimatedPomodoros(task.estimatedPomodoros);
@@ -99,9 +100,13 @@ export const TasksTab: React.FC<TasksTabProps> = ({
     setTasks(tasks.map(t => t.id === id ? { ...t, completed: !t.completed } : t));
   };
 
-  // Filter logic
+  // Filter logic (search matches the displayed, translated text)
   const filteredTasks = tasks.filter(task => {
-    const matchesSearch = task.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
+    const displayTitle = getTaskTitle(task, language);
+    const displayDesc = getTaskDescription(task, language) || '';
+    const matchesSearch = displayTitle.toLowerCase().includes(searchQuery.toLowerCase()) ||
+                          displayDesc.toLowerCase().includes(searchQuery.toLowerCase()) ||
+                          task.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
                           (task.description && task.description.toLowerCase().includes(searchQuery.toLowerCase()));
     const matchesCategory = selectedCategory === 'all' || task.category === selectedCategory;
     const matchesPriority = selectedPriority === 'all' || task.priority === selectedPriority;
@@ -137,6 +142,11 @@ export const TasksTab: React.FC<TasksTabProps> = ({
           <p className="text-slate-500 dark:text-slate-400 text-sm mt-1">
             {t('tasksSubtitle', language)}
           </p>
+          {tasks.some(isSampleTask) && (
+            <span className="inline-block mt-2 text-[11px] font-bold px-2.5 py-1 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-400 border border-slate-200 dark:border-slate-700">
+              {t('sampleData', language)}
+            </span>
+          )}
         </div>
 
         <button
@@ -224,11 +234,11 @@ export const TasksTab: React.FC<TasksTabProps> = ({
                     </button>
                     <div>
                       <h3 className={`text-base font-bold text-slate-900 dark:text-white ${task.completed ? 'line-through text-slate-400 dark:text-slate-500' : ''}`}>
-                        {task.title}
+                        {getTaskTitle(task, language)}
                       </h3>
-                      {task.description && (
+                      {getTaskDescription(task, language) && (
                         <p className={`text-xs text-slate-500 dark:text-slate-400 mt-1 ${task.completed ? 'line-through' : ''}`}>
-                          {task.description}
+                          {getTaskDescription(task, language)}
                         </p>
                       )}
                     </div>

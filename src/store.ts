@@ -1,4 +1,4 @@
-import { Task, Habit, FocusSession, UserSettings } from './types';
+import { Task, Habit, FocusSession, UserSettings, Language } from './types';
 
 const STORAGE_KEYS = {
   TASKS: 'monojog_tasks_v1',
@@ -103,6 +103,81 @@ const defaultHabits: Habit[] = [
     createdAt: getTodayDateStr(),
   }
 ];
+
+// ---------------------------------------------------------------------------
+// Built-in sample (seed) content, in both languages.
+//
+// The seed tasks/habits are stored once (in Bengali, as before) in
+// localStorage, but they are translated AT RENDER TIME from this map, so
+// switching language re-renders them in the active language. An item only
+// counts as a sample while its id is one of the seed ids AND its stored
+// title still matches the seed text in either language — so if the user
+// edits a sample item's title it becomes their own content and is left
+// alone. User-created items (ids 't_…' / 'h_…') are never touched.
+// ---------------------------------------------------------------------------
+
+interface SampleText {
+  title: string;
+  description?: string;
+}
+
+const sampleTaskContent: Record<string, { bn: SampleText; en: SampleText }> = {
+  t1: {
+    bn: { title: 'প্রোজেক্টের রিকোয়ারমেন্ট রিভিউ করুন', description: 'মনোযোগ অ্যাপের বাকি কাজগুলো যাচাই করা' },
+    en: { title: 'Review the project requirements', description: 'Check the remaining work on the Monojog app' },
+  },
+  t2: {
+    bn: { title: '৩০ মিনিট বই পড়ুন', description: 'প্রতিদিনের পড়ার অভ্যাস বজায় রাখা' },
+    en: { title: 'Read a book for 30 minutes', description: 'Keep up your daily reading habit' },
+  },
+  t3: {
+    bn: { title: 'ব্যায়াম ও স্ট্রেচিং', description: 'সকালের ফ্রেশ হাওয়া ও হালকা ব্যায়াম' },
+    en: { title: 'Exercise & stretching', description: 'Fresh morning air and light exercise' },
+  },
+};
+
+const sampleHabitContent: Record<string, { bn: SampleText; en: SampleText }> = {
+  h1: {
+    bn: { title: 'সকালের নামাজ ও কোরআন তিলাওয়াত' },
+    en: { title: 'Morning prayer & Quran recitation' },
+  },
+  h2: {
+    bn: { title: '৮ গ্লাস পানি পান' },
+    en: { title: 'Drink 8 glasses of water' },
+  },
+  h3: {
+    bn: { title: '৩০ মিনিট কোডিং প্র্যাকটিস' },
+    en: { title: '30 minutes of coding practice' },
+  },
+};
+
+export function isSampleTask(task: Task): boolean {
+  const c = sampleTaskContent[task.id];
+  return !!c && (task.title === c.bn.title || task.title === c.en.title);
+}
+
+export function isSampleHabit(habit: Habit): boolean {
+  const c = sampleHabitContent[habit.id];
+  return !!c && (habit.title === c.bn.title || habit.title === c.en.title);
+}
+
+/** Display title for a task in the active language (samples translate, user tasks don't). */
+export function getTaskTitle(task: Task, lang: Language): string {
+  const c = sampleTaskContent[task.id];
+  return c && isSampleTask(task) ? c[lang].title : task.title;
+}
+
+/** Display description for a task in the active language. */
+export function getTaskDescription(task: Task, lang: Language): string | undefined {
+  const c = sampleTaskContent[task.id];
+  return c && isSampleTask(task) ? c[lang].description : task.description;
+}
+
+/** Display title for a habit in the active language. */
+export function getHabitTitle(habit: Habit, lang: Language): string {
+  const c = sampleHabitContent[habit.id];
+  return c && isSampleHabit(habit) ? c[lang].title : habit.title;
+}
 
 export function loadSettings(): UserSettings {
   try {

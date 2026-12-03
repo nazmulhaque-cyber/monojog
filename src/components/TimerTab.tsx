@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { Task, FocusSession, Language, UserSettings } from '../types';
 import { t } from '../i18n';
+import { getTaskTitle } from '../store';
 import { Play, Pause, RotateCcw, CheckCircle2, Clock, Volume2, Sparkles } from 'lucide-react';
 import { soundManager } from '../utils/audio';
 
@@ -73,7 +74,7 @@ export const TimerTab: React.FC<TimerTabProps> = ({
         const newSession: FocusSession = {
           id: 's_' + Date.now(),
           taskId: selectedTaskId || undefined,
-          taskTitle: linkedTask?.title || undefined,
+          taskTitle: linkedTask ? getTaskTitle(linkedTask, language) : undefined,
           durationMinutes: settings.workDuration,
           type: 'work',
           completedAt: new Date().toISOString(),
@@ -282,7 +283,7 @@ export const TimerTab: React.FC<TimerTabProps> = ({
         >
           <option value="">{t('noTaskLinked', language)}</option>
           {pendingTasks.map(task => (
-            <option key={task.id} value={task.id}>{task.title}</option>
+            <option key={task.id} value={task.id}>{getTaskTitle(task, language)}</option>
           ))}
         </select>
       </div>

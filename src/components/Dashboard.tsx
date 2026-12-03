@@ -1,7 +1,7 @@
 import React from 'react';
 import { Task, Habit, FocusSession, Language } from '../types';
 import { t } from '../i18n';
-import { getHabitStreak } from '../store';
+import { getHabitStreak, getTaskTitle, getTaskDescription, getHabitTitle, isSampleTask, isSampleHabit } from '../store';
 import { CheckCircle2, Clock, Flame, ArrowRight, Play, Sparkles, Calendar, Award } from 'lucide-react';
 import { soundManager } from '../utils/audio';
 
@@ -151,6 +151,11 @@ export const Dashboard: React.FC<DashboardProps> = ({
                 <Calendar className="w-4 h-4" />
               </div>
               <h3 className="text-lg font-bold text-slate-900 dark:text-white">{t('recentTasks', language)}</h3>
+              {tasks.some(isSampleTask) && (
+                <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-400 border border-slate-200 dark:border-slate-700">
+                  {t('sampleData', language)}
+                </span>
+              )}
             </div>
             <button
               onClick={() => {
@@ -194,11 +199,11 @@ export const Dashboard: React.FC<DashboardProps> = ({
                     />
                     <div>
                       <h4 className={`text-sm font-semibold text-slate-900 dark:text-white ${task.completed ? 'line-through text-slate-400' : ''}`}>
-                        {task.title}
+                        {getTaskTitle(task, language)}
                       </h4>
-                      {task.description && (
+                      {getTaskDescription(task, language) && (
                         <p className="text-xs text-slate-500 dark:text-slate-400 line-clamp-1 mt-0.5">
-                          {task.description}
+                          {getTaskDescription(task, language)}
                         </p>
                       )}
                     </div>
@@ -224,6 +229,11 @@ export const Dashboard: React.FC<DashboardProps> = ({
                 <Flame className="w-4 h-4" />
               </div>
               <h3 className="text-lg font-bold text-slate-900 dark:text-white">{t('habits', language)}</h3>
+              {habits.some(isSampleHabit) && (
+                <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-400 border border-slate-200 dark:border-slate-700">
+                  {t('sampleData', language)}
+                </span>
+              )}
             </div>
             <button
               onClick={() => {
@@ -251,8 +261,8 @@ export const Dashboard: React.FC<DashboardProps> = ({
                       🔥
                     </div>
                     <div>
-                      <h4 className="text-sm font-semibold text-slate-900 dark:text-white">{habit.title}</h4>
-                      <p className="text-xs text-slate-500 dark:text-slate-400">{habit.category}</p>
+                      <h4 className="text-sm font-semibold text-slate-900 dark:text-white">{getHabitTitle(habit, language)}</h4>
+                      <p className="text-xs text-slate-500 dark:text-slate-400">{t(habit.category as any, language)}</p>
                     </div>
                   </div>
                   <div className="text-right">

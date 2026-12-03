@@ -7,6 +7,7 @@ import {
   loadSettings, saveSettings 
 } from './store';
 import { Navbar } from './components/Navbar';
+import { t } from './i18n';
 import { Dashboard } from './components/Dashboard';
 import { TasksTab } from './components/TasksTab';
 import { TimerTab } from './components/TimerTab';
@@ -180,6 +181,18 @@ export default function App() {
           />
         )}
       </main>
+
+      {/* Plain text link back to the AEUN agency site (no logo, no branding) */}
+      <footer className="pb-24 md:pb-8 pt-2 text-center">
+        <a
+          href="https://aeun.vercel.app"
+          target="_blank"
+          rel="noopener noreferrer"
+          className="text-xs font-medium text-slate-400 dark:text-slate-500 hover:text-indigo-600 dark:hover:text-indigo-400 hover:underline transition-colors"
+        >
+          {t('backToAeunWebsite', settings.language)}
+        </a>
+      </footer>
 
     </div>
   );

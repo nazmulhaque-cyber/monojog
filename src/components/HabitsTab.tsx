@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { Habit, Language } from '../types';
 import { t } from '../i18n';
-import { getHabitStreak } from '../store';
+import { getHabitStreak, getHabitTitle, isSampleHabit } from '../store';
 import { Flame, Plus, Check, Award, Trash2, X } from 'lucide-react';
 import { soundManager } from '../utils/audio';
 
@@ -104,6 +104,11 @@ export const HabitsTab: React.FC<HabitsTabProps> = ({
           <p className="text-slate-500 dark:text-slate-400 text-sm mt-1">
             {t('habitsSubtitle', language)}
           </p>
+          {habits.some(isSampleHabit) && (
+            <span className="inline-block mt-2 text-[11px] font-bold px-2.5 py-1 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-400 border border-slate-200 dark:border-slate-700">
+              {t('sampleData', language)}
+            </span>
+          )}
         </div>
 
         <button
@@ -148,10 +153,10 @@ export const HabitsTab: React.FC<HabitsTabProps> = ({
                   </button>
 
                   <div>
-                    <h3 className="text-lg font-bold text-slate-900 dark:text-white">{habit.title}</h3>
+                    <h3 className="text-lg font-bold text-slate-900 dark:text-white">{getHabitTitle(habit, language)}</h3>
                     <div className="flex items-center gap-3 mt-1 text-xs text-slate-500 dark:text-slate-400">
                       <span className="bg-slate-100 dark:bg-slate-800 px-2.5 py-0.5 rounded-full font-medium">
-                        {habit.category}
+                        {t(habit.category as any, language)}
                       </span>
                       <div className="flex items-center gap-1 text-amber-600 dark:text-amber-400 font-extrabold">
                         <Flame className="w-3.5 h-3.5 fill-amber-500" />
@@ -244,10 +249,10 @@ export const HabitsTab: React.FC<HabitsTabProps> = ({
                   className="w-full bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl px-4 py-3 text-sm font-semibold text-slate-800 dark:text-slate-200 focus:outline-none focus:ring-2 focus:ring-amber-500"
                 >
                   <option value="health">{t('health', language)}</option>
-                  <option value="spiritual">{language === 'bn' ? 'আধ্যাত্মিক' : 'Spiritual'}</option>
+                  <option value="spiritual">{t('spiritual', language)}</option>
                   <option value="study">{t('study', language)}</option>
                   <option value="work">{t('work', language)}</option>
-                  <option value="fitness">{language === 'bn' ? 'ফিটনেস' : 'Fitness'}</option>
+                  <option value="fitness">{t('fitness', language)}</option>
                 </select>
               </div>
 
