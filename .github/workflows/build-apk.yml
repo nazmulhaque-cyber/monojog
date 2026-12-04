@@ -11,6 +11,14 @@
 # in the repo's GitHub Secrets (ANDROID_KEYSTORE_BASE64, KEYSTORE_PASSWORD,
 # KEY_ALIAS, KEY_PASSWORD), and replace the debug-keystore properties in the
 # "Build release APK" step with those secrets.
+#
+# NOTE (2026-12-04): dist/ is COMMITTED (force-added, it is in .gitignore)
+# and this workflow deliberately does NOT run `npm run build`. The green
+# rebrand (#0F7C67, fixed nav, dashboard/timer improvements) exists only in
+# the built dist, not in src/ — rebuilding from source would silently revert
+# the APK to the old indigo build. `npx cap sync` copies the committed dist/
+# into the Android project. Once the source is updated with the same changes,
+# restore the build step and stop committing dist/.
 
 name: Build Android APK
 
@@ -62,10 +70,9 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
-      - name: Build the web app
-        run: npm run build
-
-      - name: Sync Capacitor (copies dist/ into the Android project)
+      - name: Sync Capacitor (copies committed dist/ into the Android project)
+        # No `npm run build` here on purpose: dist/ is committed (see header
+        # note) and rebuilding from src/ would revert the green rebrand.
         run: npx cap sync
 
       - name: Build debug APK
