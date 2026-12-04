@@ -27,7 +27,8 @@ export function getHabitStreak(habit: Habit): number {
 
 const defaultSettings: UserSettings = {
   language: 'bn',
-  theme: 'indigo',
+  // Monojog green is the default theme (matches the live green design).
+  theme: 'emerald',
   soundEnabled: true,
   autoStartBreaks: false,
   workDuration: 25,
@@ -182,7 +183,14 @@ export function getHabitTitle(habit: Habit, lang: Language): string {
 export function loadSettings(): UserSettings {
   try {
     const data = localStorage.getItem(STORAGE_KEYS.SETTINGS);
-    return data ? { ...defaultSettings, ...JSON.parse(data) } : defaultSettings;
+    if (!data) return defaultSettings;
+    const parsed: UserSettings = { ...defaultSettings, ...JSON.parse(data) };
+    // 'indigo' was the old default, but the theme picker never visibly
+    // applied it and the app everyone has seen is green — so a stored
+    // 'indigo' means "never picked a theme", and it becomes the green
+    // default instead of suddenly turning the app indigo on upgrade.
+    if (parsed.theme === 'indigo') parsed.theme = 'emerald';
+    return parsed;
   } catch {
     return defaultSettings;
   }

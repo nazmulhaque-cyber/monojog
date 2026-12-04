@@ -12,13 +12,12 @@
 # KEY_ALIAS, KEY_PASSWORD), and replace the debug-keystore properties in the
 # "Build release APK" step with those secrets.
 #
-# NOTE (2026-12-04): dist/ is COMMITTED (force-added, it is in .gitignore)
-# and this workflow deliberately does NOT run `npm run build`. The green
-# rebrand (#0F7C67, fixed nav, dashboard/timer improvements) exists only in
-# the built dist, not in src/ — rebuilding from source would silently revert
-# the APK to the old indigo build. `npx cap sync` copies the committed dist/
-# into the Android project. Once the source is updated with the same changes,
-# restore the build step and stop committing dist/.
+# NOTE (2026-12-04): the green rebrand (#0F7C67, floating nav, dashboard/
+# timer improvements) and the working theme picker now live in src/ — src is
+# the single source of truth again. dist/ is gitignored and NOT committed;
+# this workflow rebuilds it from src on every run, so the APK always matches
+# the web app. (Before this, dist/ was force-committed and the build step
+# was removed because the green design existed only in dist/.)
 
 name: Build Android APK
 
@@ -70,9 +69,12 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
-      - name: Sync Capacitor (copies committed dist/ into the Android project)
-        # No `npm run build` here on purpose: dist/ is committed (see header
-        # note) and rebuilding from src/ would revert the green rebrand.
+      - name: Build web app from source
+        # src/ is the single source of truth (green design + theme picker
+        # live there now). Rebuild dist/ here; never commit dist/.
+        run: npm run build
+
+      - name: Sync Capacitor (copies the freshly built dist/ into the Android project)
         run: npx cap sync
 
       - name: Build debug APK

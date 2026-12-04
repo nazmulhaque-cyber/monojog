@@ -43,14 +43,24 @@ export default function App() {
     saveSessions(sessions);
   }, [sessions]);
 
-  // Sync HTML root dark class based on theme
+  // Apply the saved theme to <html>: `data-theme` recolors the accent
+  // (see the palette overrides in index.css) and the `.dark` class drives
+  // Tailwind's `dark:` variant. Dark mode is the user's explicit choice —
+  // it must NOT follow the phone/system setting.
+  // (Previously this only toggled `.dark` for indigo/emerald/dark, but the
+  // CSS `dark:` variant was media-based, so the class did nothing and the
+  // theme buttons never changed anything visible.)
   useEffect(() => {
-    if (settings.theme === 'dark' || settings.theme === 'indigo' || settings.theme === 'emerald') {
-      // We can apply dark mode class or styling
-      document.documentElement.classList.add('dark');
-    } else {
-      document.documentElement.classList.remove('dark');
-    }
+    const root = document.documentElement;
+    root.setAttribute('data-theme', settings.theme);
+    root.classList.toggle('dark', settings.theme === 'dark');
+    const themeColor =
+      settings.theme === 'indigo' ? '#4F46E5'
+      : settings.theme === 'amber' ? '#D97706'
+      : '#0F7C67'; // emerald (default) and dark both use Monojog green
+    document
+      .querySelector('meta[name="theme-color"]')
+      ?.setAttribute('content', themeColor);
   }, [settings.theme]);
 
   const handleToggleTask = (id: string) => {

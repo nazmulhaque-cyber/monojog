@@ -1,5 +1,84 @@
 @import "tailwindcss";
 
+/* Class-based dark mode: the `dark:` variant follows the `.dark` class on
+ * <html> (set from the user's saved theme), NOT the OS setting. Without
+ * this, Tailwind v4 defaults `dark:` to prefers-color-scheme and the theme
+ * picker can never turn dark mode on/off by itself. */
+@custom-variant dark (&:where(.dark, .dark *));
+
+/* ---------------------------------------------------------------------------
+ * Theme palettes.
+ *
+ * The app's accent colour is the indigo scale (buttons, links, rings,
+ * gradients) and the emerald scale is used for success states; the violet /
+ * purple scale only appears in the dashboard hero gradient and the timer's
+ * long-break ring. Each theme remaps those scales to its own accent, so one
+ * choice recolors every tab. Slate (surfaces/text), amber (streak flame)
+ * and rose (danger) are deliberately NOT remapped.
+ *
+ * Default theme is emerald — Monojog green #0F7C67.
+ * ------------------------------------------------------------------------- */
+
+/* Emerald / Monojog green (default) — accent #0F7C67 */
+html[data-theme='emerald'],
+html[data-theme='dark'] {
+  --color-indigo-50: #edf7f3;
+  --color-indigo-100: #d9efe7;
+  --color-indigo-200: #b5dfd1;
+  --color-indigo-300: #86c8b2;
+  --color-indigo-400: #54ac90;
+  --color-indigo-500: #2b9077;
+  --color-indigo-600: #0f7c67;
+  --color-indigo-700: #0d6353;
+  --color-indigo-800: #0e5044;
+  --color-indigo-900: #0e4239;
+  --color-indigo-950: #072b25;
+  --color-violet-400: #54ac90;
+  --color-violet-500: #2b9077;
+  --color-violet-600: #0f7c67;
+  --color-violet-700: #0d6353;
+  --color-purple-400: #54ac90;
+  --color-purple-500: #2b9077;
+  --color-purple-600: #0f7c67;
+  --color-purple-700: #0d6353;
+}
+
+/* Amber — accent #D97706 */
+html[data-theme='amber'] {
+  --color-indigo-50: #fffbeb;
+  --color-indigo-100: #fef3c7;
+  --color-indigo-200: #fde68a;
+  --color-indigo-300: #fcd34d;
+  --color-indigo-400: #fbbf24;
+  --color-indigo-500: #f59e0b;
+  --color-indigo-600: #d97706;
+  --color-indigo-700: #b45309;
+  --color-indigo-800: #92400e;
+  --color-indigo-900: #78350f;
+  --color-indigo-950: #451a03;
+  --color-emerald-50: #fffbeb;
+  --color-emerald-100: #fef3c7;
+  --color-emerald-200: #fde68a;
+  --color-emerald-300: #fcd34d;
+  --color-emerald-400: #fbbf24;
+  --color-emerald-500: #f59e0b;
+  --color-emerald-600: #d97706;
+  --color-emerald-700: #b45309;
+  --color-emerald-800: #92400e;
+  --color-emerald-900: #78350f;
+  --color-emerald-950: #451a03;
+  --color-violet-400: #fbbf24;
+  --color-violet-500: #f59e0b;
+  --color-violet-600: #d97706;
+  --color-violet-700: #b45309;
+  --color-purple-400: #fbbf24;
+  --color-purple-500: #f59e0b;
+  --color-purple-600: #d97706;
+  --color-purple-700: #b45309;
+}
+
+/* 'indigo' uses Tailwind's built-in indigo/emerald/violet scales: no overrides. */
+
 /* Self-hosted fonts (no Google Fonts CDN) — Hind Siliguri for Bengali,
  * Plus Jakarta Sans for Latin. Files live in public/fonts/. */
 /* Hind Siliguri 400 — bengali subset */
@@ -146,4 +225,13 @@
 
 .animate-pulse-slow {
   animation: pulse-slow 4s ease-in-out infinite;
+}
+
+@keyframes fadeIn {
+  from { opacity: 0; transform: translateY(6px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+.animate-fadeIn {
+  animation: fadeIn 0.35s ease-out both;
 }

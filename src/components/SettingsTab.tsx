@@ -168,7 +168,7 @@ export const SettingsTab: React.FC<SettingsTabProps> = ({
               >
                 <div className={`w-3.5 h-3.5 rounded-full ${
                   thm === 'indigo' ? 'bg-indigo-600' :
-                  thm === 'emerald' ? 'bg-emerald-600' :
+                  thm === 'emerald' ? 'bg-[#0F7C67]' :
                   thm === 'amber' ? 'bg-amber-500' : 'bg-slate-800'
                 }`} />
                 <span>{thm}</span>

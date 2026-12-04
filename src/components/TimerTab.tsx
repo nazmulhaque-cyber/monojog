@@ -166,7 +166,7 @@ export const TimerTab: React.FC<TimerTabProps> = ({
           onClick={() => switchTimerType('shortBreak')}
           className={`flex-1 py-2.5 px-4 rounded-xl text-xs sm:text-sm font-bold transition-all ${
             timerType === 'shortBreak'
-              ? 'bg-white dark:bg-slate-900 text-emerald-600 dark:text-emerald-400 shadow-sm'
+              ? 'bg-white dark:bg-slate-900 text-sky-600 dark:text-sky-400 shadow-sm'
               : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
           }`}
         >
@@ -176,7 +176,7 @@ export const TimerTab: React.FC<TimerTabProps> = ({
           onClick={() => switchTimerType('longBreak')}
           className={`flex-1 py-2.5 px-4 rounded-xl text-xs sm:text-sm font-bold transition-all ${
             timerType === 'longBreak'
-              ? 'bg-white dark:bg-slate-900 text-purple-600 dark:text-purple-400 shadow-sm'
+              ? 'bg-white dark:bg-slate-900 text-amber-600 dark:text-amber-400 shadow-sm'
               : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
           }`}
         >
@@ -195,36 +195,39 @@ export const TimerTab: React.FC<TimerTabProps> = ({
           </div>
         )}
 
-        <div className="relative w-64 h-64 sm:w-72 sm:h-72 flex items-center justify-center">
+        {/* Ring geometry: viewBox 200x200, r=88, so the circumference is
+            exactly 2*pi*88 — the old code used r="44%" with a hardcoded
+            2*pi*120 dash, which never matched the rendered circle. */}
+        <div className="relative w-72 h-72 sm:w-80 sm:h-80 flex items-center justify-center">
           {/* Circular SVG progress */}
-          <svg className="w-full h-full transform -rotate-90">
+          <svg className="w-full h-full transform -rotate-90" viewBox="0 0 200 200">
             <circle
-              cx="50%"
-              cy="50%"
-              r="44%"
+              cx="100"
+              cy="100"
+              r="88"
               className="stroke-slate-100 dark:stroke-slate-800"
               strokeWidth="12"
               fill="transparent"
             />
             <circle
-              cx="50%"
-              cy="50%"
-              r="44%"
+              cx="100"
+              cy="100"
+              r="88"
               className={`transition-all duration-1000 ${
                 timerType === 'work' ? 'stroke-indigo-600 dark:stroke-indigo-500' :
-                timerType === 'shortBreak' ? 'stroke-emerald-600 dark:stroke-emerald-500' :
-                'stroke-purple-600 dark:stroke-purple-500'
+                timerType === 'shortBreak' ? 'stroke-sky-500 dark:stroke-sky-400' :
+                'stroke-amber-500 dark:stroke-amber-400'
               }`}
               strokeWidth="12"
-              strokeDasharray={2 * Math.PI * 120}
-              strokeDashoffset={2 * Math.PI * 120 * (1 - progressPercent / 100)}
+              strokeDasharray={2 * Math.PI * 88}
+              strokeDashoffset={2 * Math.PI * 88 * (1 - progressPercent / 100)}
               strokeLinecap="round"
               fill="transparent"
             />
           </svg>
 
           <div className="absolute inset-0 flex flex-col items-center justify-center space-y-1">
-            <span className="text-5xl sm:text-6xl font-black text-slate-900 dark:text-white tracking-tighter">
+            <span className="text-5xl sm:text-6xl font-black text-slate-900 dark:text-white tracking-tighter tabular-nums">
               {formatTime(timeLeft)}
             </span>
             <span className="text-xs font-bold uppercase tracking-widest text-slate-400">
@@ -234,12 +237,12 @@ export const TimerTab: React.FC<TimerTabProps> = ({
         </div>
 
         {/* Control Buttons */}
-        <div className="flex items-center gap-4 mt-8">
+        <div className="flex items-center gap-3 mt-6">
           <button
             onClick={toggleTimer}
             className={`inline-flex items-center gap-2 px-8 py-4 rounded-2xl text-white font-extrabold text-base shadow-lg transition-all transform hover:scale-105 active:scale-95 ${
               isRunning
-                ? 'bg-rose-600 hover:bg-rose-700 shadow-rose-600/30'
+                ? 'bg-indigo-700 hover:bg-indigo-800 shadow-indigo-700/30 animate-pulse'
                 : 'bg-indigo-600 hover:bg-indigo-700 shadow-indigo-600/30'
             }`}
           >
@@ -267,9 +270,9 @@ export const TimerTab: React.FC<TimerTabProps> = ({
 
       </div>
 
-      {/* Task Picker for Focus Session */}
-      <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl p-6 shadow-sm space-y-4">
-        <label className="block text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+      {/* Task Picker for Focus Session — compact */}
+      <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl p-5 shadow-sm space-y-3">
+        <label className="block text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
           {t('selectTaskForTimer', language)}
         </label>
         
@@ -279,7 +282,7 @@ export const TimerTab: React.FC<TimerTabProps> = ({
             soundManager.playClick(soundEnabled);
             setSelectedTaskId(e.target.value);
           }}
-          className="w-full bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-2xl px-4 py-3 text-sm font-semibold text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-indigo-500"
+          className="w-full bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-2xl px-4 py-2.5 text-xs font-semibold text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-indigo-500"
         >
           <option value="">{t('noTaskLinked', language)}</option>
           {pendingTasks.map(task => (

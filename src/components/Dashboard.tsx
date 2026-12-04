@@ -36,6 +36,11 @@ export const Dashboard: React.FC<DashboardProps> = ({
 
   const pendingTasks = tasks.filter(t => !t.completed).slice(0, 4);
 
+  // Daily focus goal (minutes) — the focus card badge shows progress
+  // toward it as a percentage instead of the generic "Pomodoro" label.
+  const dailyFocusGoalMinutes = 120;
+  const focusGoalPercent = Math.min(100, Math.round((focusMinutesToday / dailyFocusGoalMinutes) * 100));
+
   const motivationalQuotes = language === 'bn' ? [
     { quote: "আজকের ছোট্ট একটি পদক্ষেপই আগামীর সফলতার ভিত্তি।", author: "মনোযোগ" },
     { quote: "একাগ্রতাই হলো সকল দক্ষতার চাবিকাঠি।", author: "প্রবাদ" },
@@ -52,7 +57,7 @@ export const Dashboard: React.FC<DashboardProps> = ({
     <div className="space-y-8 pb-16">
       
       {/* Welcome Banner */}
-      <div className="relative overflow-hidden bg-gradient-to-r from-indigo-600 via-violet-600 to-purple-600 rounded-3xl p-6 sm:p-8 text-white shadow-xl">
+      <div className="relative overflow-hidden bg-gradient-to-r from-indigo-600 via-indigo-500 to-indigo-700 rounded-3xl p-5 sm:p-6 text-white shadow-xl">
         <div className="absolute -right-10 -bottom-10 w-60 h-60 bg-white/10 rounded-full blur-2xl pointer-events-none" />
         <div className="relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-6">
           <div className="space-y-2">
@@ -60,7 +65,7 @@ export const Dashboard: React.FC<DashboardProps> = ({
               <Sparkles className="w-3.5 h-3.5 text-amber-300" />
               <span>{new Date().toLocaleDateString(language === 'bn' ? 'bn-BD' : 'en-US', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' })}</span>
             </div>
-            <h2 className="text-2xl sm:text-3xl font-extrabold tracking-tight">
+            <h2 className="text-xl sm:text-2xl font-extrabold tracking-tight">
               {t('welcomeBack', language)}
             </h2>
             <p className="text-indigo-100 text-sm sm:text-base max-w-xl">
@@ -81,8 +86,8 @@ export const Dashboard: React.FC<DashboardProps> = ({
         </div>
       </div>
 
-      {/* Metrics Grid */}
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-5">
+      {/* Metrics Grid — 2 columns on phones */}
+      <div className="grid grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-5">
         
         {/* Card 1: Completed Tasks */}
         <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-6 shadow-sm hover:shadow-md transition-shadow">
@@ -109,7 +114,7 @@ export const Dashboard: React.FC<DashboardProps> = ({
               <Clock className="w-6 h-6" />
             </div>
             <span className="text-xs font-semibold bg-indigo-50 dark:bg-indigo-950/50 text-indigo-600 dark:text-indigo-400 px-2.5 py-1 rounded-full">
-              Pomodoro
+              {focusGoalPercent}%
             </span>
           </div>
           <div className="mt-4">
@@ -121,13 +126,13 @@ export const Dashboard: React.FC<DashboardProps> = ({
         </div>
 
         {/* Card 3: Active Streaks */}
-        <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-6 shadow-sm hover:shadow-md transition-shadow">
+        <div className="col-span-2 lg:col-span-1 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-6 shadow-sm hover:shadow-md transition-shadow">
           <div className="flex items-center justify-between">
             <div className="w-12 h-12 rounded-2xl bg-amber-50 dark:bg-amber-950/50 text-amber-600 dark:text-amber-400 flex items-center justify-center">
               <Flame className="w-6 h-6" />
             </div>
             <span className="text-xs font-semibold bg-amber-50 dark:bg-amber-950/50 text-amber-600 dark:text-amber-400 px-2.5 py-1 rounded-full">
-              Streak
+              {activeStreaksCount}/{habits.length}
             </span>
           </div>
           <div className="mt-4">

@@ -4,7 +4,7 @@
  * to the cached index.html when offline.
  * Bump CACHE_VERSION to force clients onto a fresh cache. */
 
-const CACHE_VERSION = 'v1';
+const CACHE_VERSION = 'v3';
 const CACHE_NAME = `monojog-${CACHE_VERSION}`;
 
 const APP_SHELL = [
