@@ -38,14 +38,20 @@ export const TimerTab: React.FC<TimerTabProps> = ({
   const [selectedTaskId, setSelectedTaskId] = useState<string>('');
   const [noticeMessage, setNoticeMessage] = useState<string>('');
 
-  // Sync with settings when timerType changes or settings change
+  // Sync with settings when timerType changes or settings change.
+  // NOTE (2026-12-05): do NOT add `isRunning` to the deps. It used to
+  // be there, so pressing Pause (isRunning -> false) re-ran this
+  // effect and reset timeLeft to the full duration — Pause looked
+  // broken because the timer jumped back to 25:00 instead of freezing.
+  // Mode switches already reset the time explicitly in switchTimerType;
+  // this effect only needs to run when the mode or the durations change.
   useEffect(() => {
     if (!isRunning) {
       if (timerType === 'work') setTimeLeft(settings.workDuration * 60);
       else if (timerType === 'shortBreak') setTimeLeft(settings.shortBreakDuration * 60);
       else if (timerType === 'longBreak') setTimeLeft(settings.longBreakDuration * 60);
     }
-  }, [timerType, settings, isRunning]);
+  }, [timerType, settings]);
 
   // Update navbar active timer string
   useEffect(() => {
