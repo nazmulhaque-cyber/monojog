@@ -1,7 +1,7 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { Task, FocusSession, Language, UserSettings } from '../types';
 import { t } from '../i18n';
-import { getTaskTitle } from '../store';
+import { getTaskTitle, loadTimer, saveTimer, clearTimer, PersistedTimer } from '../store';
 import { Play, Pause, RotateCcw, CheckCircle2, Clock, Volume2, Sparkles } from 'lucide-react';
 import { soundManager } from '../utils/audio';
 
@@ -32,25 +32,81 @@ export const TimerTab: React.FC<TimerTabProps> = ({
   setActiveTimerRunning,
   setActiveTimerTimeLeft,
 }) => {
-  const [timerType, setTimerType] = useState<TimerType>('work');
-  const [timeLeft, setTimeLeft] = useState<number>(settings.workDuration * 60);
-  const [isRunning, setIsRunning] = useState<boolean>(false);
-  const [selectedTaskId, setSelectedTaskId] = useState<string>('');
+  // ---------------------------------------------------------------------------
+  // Timestamp-based countdown (2026-12-07 fix).
+  //
+  // The old countdown was a setInterval that decremented local state by 1s.
+  // It broke two ways: (1) switching tabs unmounts this component, so the
+  // state was lost and the timer restarted from the full duration on
+  // return; (2) a backgrounded browser tab throttles setInterval, so the
+  // countdown drifted behind real time. Now a running session is anchored
+  // to the wall clock (endsAt, persisted in localStorage) and every tick
+  // recomputes the remaining time from Date.now() — leaving the screen,
+  // the tab or the app and coming back resumes exactly where the clock
+  // says it should be. Pausing freezes the remaining seconds instead.
+  // ---------------------------------------------------------------------------
+  const durationFor = (type: TimerType, s: UserSettings) =>
+    type === 'work' ? s.workDuration * 60
+    : type === 'shortBreak' ? s.shortBreakDuration * 60
+    : s.longBreakDuration * 60;
+
+  // Restore a persisted session on mount (fresh visit = no saved timer).
+  const [savedTimer] = useState<PersistedTimer | null>(() => loadTimer());
+  const restoredRunning =
+    savedTimer?.status === 'running' && typeof savedTimer.endsAt === 'number';
+  const restoredRemaining = restoredRunning
+    ? Math.max(0, Math.ceil((savedTimer!.endsAt! - Date.now()) / 1000))
+    : 0;
+
+  const [timerType, setTimerType] = useState<TimerType>(
+    savedTimer && savedTimer.status !== 'idle' ? savedTimer.type : 'work',
+  );
+  const [timeLeft, setTimeLeft] = useState<number>(() => {
+    if (!savedTimer || savedTimer.status === 'idle') return settings.workDuration * 60;
+    if (savedTimer.status === 'paused') return savedTimer.remainingSec;
+    return restoredRemaining; // running: recomputed from the wall clock
+  });
+  // A session that already ended while the app was away still mounts as
+  // running with 0s left, so the tick effect completes it immediately.
+  const [isRunning, setIsRunning] = useState<boolean>(() => restoredRunning);
+  const [selectedTaskId, setSelectedTaskId] = useState<string>(
+    savedTimer?.selectedTaskId ?? '',
+  );
   const [noticeMessage, setNoticeMessage] = useState<string>('');
 
-  // Sync with settings when timerType changes or settings change.
-  // NOTE (2026-12-05): do NOT add `isRunning` to the deps. It used to
-  // be there, so pressing Pause (isRunning -> false) re-ran this
-  // effect and reset timeLeft to the full duration — Pause looked
-  // broken because the timer jumped back to 25:00 instead of freezing.
-  // Mode switches already reset the time explicitly in switchTimerType;
-  // this effect only needs to run when the mode or the durations change.
+  // Wall-clock end of the running session (null unless running). Kept in a
+  // ref so the tick can read it without re-creating the interval.
+  const endsAtRef = useRef<number | null>(
+    restoredRunning ? savedTimer!.endsAt : null,
+  );
+  // Guards the completion logic so it fires exactly once per session.
+  const completedRef = useRef(false);
+
+  // Persist the timer on every change, so an unmount (tab switch, app
+  // close) never loses it. Running stores the wall-clock end time;
+  // paused stores the remaining seconds; idle clears the record.
   useEffect(() => {
-    if (!isRunning) {
-      if (timerType === 'work') setTimeLeft(settings.workDuration * 60);
-      else if (timerType === 'shortBreak') setTimeLeft(settings.shortBreakDuration * 60);
-      else if (timerType === 'longBreak') setTimeLeft(settings.longBreakDuration * 60);
+    if (isRunning && endsAtRef.current != null) {
+      saveTimer({ type: timerType, status: 'running', endsAt: endsAtRef.current, remainingSec: timeLeft, selectedTaskId });
+    } else if (!isRunning && timeLeft < durationFor(timerType, settings)) {
+      saveTimer({ type: timerType, status: 'paused', endsAt: null, remainingSec: timeLeft, selectedTaskId });
+    } else {
+      clearTimer();
     }
+  }, [isRunning, timeLeft, timerType, selectedTaskId, settings]);
+
+  // Sync with settings ONLY when there is no live or paused session. A
+  // stored session owns the display — a settings change (or a remount)
+  // must never reset it to the full duration. This is the same class of
+  // bug as the 2026-12-05 Pause reset (commit d335e67): the old effect
+  // reset timeLeft whenever it ran, so Pause looked broken.
+  useEffect(() => {
+    const saved = loadTimer();
+    if (saved && saved.status !== 'idle') return;
+    if (!isRunning) {
+      setTimeLeft(durationFor(timerType, settings));
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [timerType, settings]);
 
   // Update navbar active timer string
@@ -62,72 +118,109 @@ export const TimerTab: React.FC<TimerTabProps> = ({
     setActiveTimerRunning(isRunning);
   }, [timeLeft, isRunning, setActiveTimerTimeLeft, setActiveTimerRunning]);
 
-  // Timer countdown effect
-  useEffect(() => {
-    let interval: any = null;
-    if (isRunning && timeLeft > 0) {
-      interval = setInterval(() => {
-        setTimeLeft(prev => prev - 1);
-      }, 1000);
-    } else if (timeLeft === 0 && isRunning) {
-      setIsRunning(false);
-      soundManager.playChime(soundEnabled);
+  // Runs once when a session reaches 0 — whether it ends on screen, on
+  // another tab, or while the app was closed (restored as 0s left).
+  const completeSession = useCallback(() => {
+    if (completedRef.current) return;
+    completedRef.current = true;
+    endsAtRef.current = null;
+    setIsRunning(false);
+    soundManager.playChime(soundEnabled);
 
-      if (timerType === 'work') {
-        setNoticeMessage(t('sessionCompletedNotice', language));
-        // Log session
-        const linkedTask = tasks.find(t => t.id === selectedTaskId);
-        const newSession: FocusSession = {
-          id: 's_' + Date.now(),
-          taskId: selectedTaskId || undefined,
-          taskTitle: linkedTask ? getTaskTitle(linkedTask, language) : undefined,
-          durationMinutes: settings.workDuration,
-          type: 'work',
-          completedAt: new Date().toISOString(),
-        };
-        setSessions([newSession, ...sessions]);
+    if (timerType === 'work') {
+      setNoticeMessage(t('sessionCompletedNotice', language));
+      // Log session
+      const linkedTask = tasks.find(tt => tt.id === selectedTaskId);
+      const newSession: FocusSession = {
+        id: 's_' + Date.now(),
+        taskId: selectedTaskId || undefined,
+        taskTitle: linkedTask ? getTaskTitle(linkedTask, language) : undefined,
+        durationMinutes: settings.workDuration,
+        type: 'work',
+        completedAt: new Date().toISOString(),
+      };
+      setSessions([newSession, ...sessions]);
 
-        // Increment task completed pomodoros if task linked
-        if (selectedTaskId) {
-          setTasks(tasks.map(t => t.id === selectedTaskId ? {
-            ...t,
-            completedPomodoros: t.completedPomodoros + 1
-          } : t));
-        }
-
-        // Switch to short break
-        setTimerType('shortBreak');
-      } else {
-        setNoticeMessage(t('breakCompletedNotice', language));
-        setTimerType('work');
+      // Increment task completed pomodoros if task linked
+      if (selectedTaskId) {
+        setTasks(tasks.map(tt => tt.id === selectedTaskId ? {
+          ...tt,
+          completedPomodoros: tt.completedPomodoros + 1
+        } : tt));
       }
+
+      // Switch to short break
+      setTimerType('shortBreak');
+      setTimeLeft(settings.shortBreakDuration * 60);
+    } else {
+      setNoticeMessage(t('breakCompletedNotice', language));
+      setTimerType('work');
+      setTimeLeft(settings.workDuration * 60);
     }
-    return () => clearInterval(interval);
-  }, [isRunning, timeLeft, timerType, settings, selectedTaskId, tasks, sessions, soundEnabled, language, setSessions, setTasks]);
+    clearTimer();
+  }, [timerType, settings, selectedTaskId, tasks, sessions, soundEnabled, language, setSessions, setTasks]);
+
+  // Timestamp countdown: every tick recomputes the remaining time from
+  // the wall clock, so background throttling and tab switches cannot
+  // drift or reset it. 250ms ticks keep the display snappy; the shown
+  // value only ever changes once a second.
+  useEffect(() => {
+    if (!isRunning) return;
+    const tick = () => {
+      const end = endsAtRef.current;
+      if (end == null) return;
+      const remaining = Math.ceil((end - Date.now()) / 1000);
+      if (remaining <= 0) {
+        setTimeLeft(0);
+        completeSession();
+      } else {
+        setTimeLeft(remaining);
+      }
+    };
+    tick();
+    const id = setInterval(tick, 250);
+    return () => clearInterval(id);
+  }, [isRunning, completeSession]);
 
   const toggleTimer = () => {
     soundManager.playClick(soundEnabled);
-    setIsRunning(!isRunning);
     setNoticeMessage('');
+    if (isRunning) {
+      // Pause: freeze the wall-clock remaining time.
+      const end = endsAtRef.current;
+      const remaining = end != null
+        ? Math.max(0, Math.ceil((end - Date.now()) / 1000))
+        : timeLeft;
+      endsAtRef.current = null;
+      setTimeLeft(remaining);
+      setIsRunning(false);
+    } else {
+      // Start / resume: anchor the session to the wall clock.
+      completedRef.current = false;
+      endsAtRef.current = Date.now() + timeLeft * 1000;
+      setIsRunning(true);
+    }
   };
 
   const resetTimer = () => {
     soundManager.playClick(soundEnabled);
+    endsAtRef.current = null;
+    completedRef.current = false;
     setIsRunning(false);
     setNoticeMessage('');
-    if (timerType === 'work') setTimeLeft(settings.workDuration * 60);
-    else if (timerType === 'shortBreak') setTimeLeft(settings.shortBreakDuration * 60);
-    else if (timerType === 'longBreak') setTimeLeft(settings.longBreakDuration * 60);
+    setTimeLeft(durationFor(timerType, settings));
+    clearTimer();
   };
 
   const switchTimerType = (type: TimerType) => {
     soundManager.playClick(soundEnabled);
+    endsAtRef.current = null;
+    completedRef.current = false;
     setIsRunning(false);
     setTimerType(type);
     setNoticeMessage('');
-    if (type === 'work') setTimeLeft(settings.workDuration * 60);
-    else if (type === 'shortBreak') setTimeLeft(settings.shortBreakDuration * 60);
-    else if (type === 'longBreak') setTimeLeft(settings.longBreakDuration * 60);
+    setTimeLeft(durationFor(type, settings));
+    clearTimer();
   };
 
   const formatTime = (seconds: number) => {

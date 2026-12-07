@@ -5,7 +5,60 @@ const STORAGE_KEYS = {
   HABITS: 'monojog_habits_v1',
   SESSIONS: 'monojog_sessions_v1',
   SETTINGS: 'monojog_settings_v1',
+  // Timestamp-based focus timer (2026-12-07): the running session is
+  // anchored to the wall clock, so leaving the timer tab — or the app —
+  // can never reset it. A paused session keeps its remaining seconds.
+  TIMER: 'monojog_timer_v1',
 };
+
+// ---------------------------------------------------------------------------
+// Focus timer persistence (timestamp-based).
+//
+// The timer used to live only in TimerTab's React state: switching tabs
+// unmounted the component and the countdown restarted from full duration,
+// and a backgrounded browser tab throttles setInterval so the countdown
+// drifted. Now a running session stores its wall-clock end time
+// (endsAt); every tick recomputes the remaining time from Date.now(),
+// so returning to the tab resumes exactly where the clock says it
+// should be. Pausing stores the remaining seconds instead.
+// ---------------------------------------------------------------------------
+export type PersistedTimerStatus = 'idle' | 'running' | 'paused';
+
+export interface PersistedTimer {
+  type: 'work' | 'shortBreak' | 'longBreak';
+  status: PersistedTimerStatus;
+  /** Wall-clock epoch ms when a running session ends; null unless running. */
+  endsAt: number | null;
+  /** Whole seconds left when paused. */
+  remainingSec: number;
+  selectedTaskId: string;
+}
+
+export function loadTimer(): PersistedTimer | null {
+  try {
+    const data = localStorage.getItem(STORAGE_KEYS.TIMER);
+    if (!data) return null;
+    const parsed = JSON.parse(data) as PersistedTimer;
+    if (!parsed || (parsed.status !== 'idle' && parsed.status !== 'running' && parsed.status !== 'paused')) return null;
+    if (parsed.status === 'running' && typeof parsed.endsAt !== 'number') return null;
+    if (typeof parsed.remainingSec !== 'number' || parsed.remainingSec < 0) return null;
+    return parsed;
+  } catch {
+    return null;
+  }
+}
+
+export function saveTimer(timer: PersistedTimer) {
+  try {
+    localStorage.setItem(STORAGE_KEYS.TIMER, JSON.stringify(timer));
+  } catch {}
+}
+
+export function clearTimer() {
+  try {
+    localStorage.removeItem(STORAGE_KEYS.TIMER);
+  } catch {}
+}
 
 const getTodayDateStr = () => new Date().toISOString().split('T')[0];
 
