@@ -261,8 +261,8 @@ export const Dashboard: React.FC<DashboardProps> = ({
                   key={habit.id}
                   className="p-4 rounded-2xl bg-slate-50 dark:bg-slate-800/50 border border-slate-100 dark:border-slate-800 flex items-center justify-between"
                 >
-                  <div className="flex items-center gap-3">
-                    <div className="w-10 h-10 rounded-xl bg-amber-100 dark:bg-amber-950/60 text-amber-600 dark:text-amber-400 flex items-center justify-center font-bold">
+                  <div className="flex items-center gap-3 min-w-0">
+                    <div className="w-10 h-10 rounded-xl bg-amber-100 dark:bg-amber-950/60 text-amber-600 dark:text-amber-400 flex items-center justify-center font-bold shrink-0">
                       🔥
                     </div>
                     <div>
@@ -270,8 +270,8 @@ export const Dashboard: React.FC<DashboardProps> = ({
                       <p className="text-xs text-slate-500 dark:text-slate-400">{t(habit.category as any, language)}</p>
                     </div>
                   </div>
-                  <div className="text-right">
-                    <div className="flex items-center gap-1 text-amber-600 dark:text-amber-400 font-extrabold text-sm">
+                  <div className="text-right shrink-0">
+                    <div className="flex items-center gap-1 whitespace-nowrap text-amber-600 dark:text-amber-400 font-extrabold text-sm">
                       <Award className="w-4 h-4" />
                       <span>{getHabitStreak(habit)} d</span>
                     </div>
