@@ -108,6 +108,38 @@ jobs:
             -Pandroid.injected.signing.key.alias=androiddebugkey \
             -Pandroid.injected.signing.key.password=android
 
+      - name: Build release AAB (Play Store — needs release keystore secrets)
+        # Produces android/app/build/outputs/bundle/release/app-release.aab,
+        # signed with the release keystore from GitHub Secrets. Runs ONLY
+        # when ANDROID_KEYSTORE_BASE64 is set; without a real release
+        # keystore there is no Play Store upload, so the step is skipped.
+        # Secrets (repo Settings -> Secrets and variables -> Actions):
+        # ANDROID_KEYSTORE_BASE64 (base64 of the .keystore file),
+        # KEYSTORE_PASSWORD, KEY_ALIAS, KEY_PASSWORD.
+        # Never commit a keystore or its passwords.
+        if: ${ secrets.ANDROID_KEYSTORE_BASE64 != '' }
+        run: |
+          cd android
+          echo "$ANDROID_KEYSTORE_BASE64" | base64 -d > /tmp/release.keystore
+          ./gradlew bundleRelease \
+            -Pandroid.injected.signing.store.file=/tmp/release.keystore \
+            -Pandroid.injected.signing.store.password="$KEYSTORE_PASSWORD" \
+            -Pandroid.injected.signing.key.alias="$KEY_ALIAS" \
+            -Pandroid.injected.signing.key.password="$KEY_PASSWORD"
+          rm -f /tmp/release.keystore
+        env:
+          ANDROID_KEYSTORE_BASE64: ${ secrets.ANDROID_KEYSTORE_BASE64 }
+          KEYSTORE_PASSWORD: ${ secrets.KEYSTORE_PASSWORD }
+          KEY_ALIAS: ${ secrets.KEY_ALIAS }
+          KEY_PASSWORD: ${ secrets.KEY_PASSWORD }
+
+      - name: Upload release AAB
+        if: ${ secrets.ANDROID_KEYSTORE_BASE64 != '' }
+        uses: actions/upload-artifact@v4
+        with:
+          name: monojog-aab
+          path: android/app/build/outputs/bundle/release/app-release.aab
+
       - name: Upload APKs
         uses: actions/upload-artifact@v4
         with:
